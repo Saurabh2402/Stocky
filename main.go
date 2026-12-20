@@ -45,10 +45,13 @@ func main() {
 
 	go price.Run(ctx, price.NewMockFeed(), st, cfg.PriceEvery)
 
-	h := handler.New(st, cfg.FeeRate)
+	h := handler.New(st, cfg.FeeRate, cfg.Location)
 
 	router := gin.Default()
 	router.POST("/reward", h.CreateReward)
+	router.GET("/today-stocks/:userId", h.TodayStocks)
+	router.GET("/stats/:userId", h.Stats)
+	router.GET("/portfolio/:userId", h.Portfolio)
 
 	srv := &http.Server{Addr: cfg.Addr, Handler: router}
 	go func() {

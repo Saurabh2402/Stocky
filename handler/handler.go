@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 
@@ -10,10 +12,11 @@ import (
 type Handler struct {
 	store   *store.Store
 	feeRate decimal.Decimal
+	loc     *time.Location
 }
 
-func New(st *store.Store, feeRate decimal.Decimal) *Handler {
-	return &Handler{store: st, feeRate: feeRate}
+func New(st *store.Store, feeRate decimal.Decimal, loc *time.Location) *Handler {
+	return &Handler{store: st, feeRate: feeRate, loc: loc}
 }
 
 func errorJSON(c *gin.Context, status int, msg string) {
