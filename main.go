@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
 
+	"github.com/Saurabh2402/Stocky/handler"
 	"github.com/Saurabh2402/Stocky/price"
 	"github.com/Saurabh2402/Stocky/store"
 )
@@ -44,7 +45,10 @@ func main() {
 
 	go price.Run(ctx, price.NewMockFeed(), st, cfg.PriceEvery)
 
+	h := handler.New(st, cfg.FeeRate)
+
 	router := gin.Default()
+	router.POST("/reward", h.CreateReward)
 
 	srv := &http.Server{Addr: cfg.Addr, Handler: router}
 	go func() {

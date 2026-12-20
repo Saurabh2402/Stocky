@@ -2,10 +2,14 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/shopspring/decimal"
 )
+
+var ErrNoPrice = errors.New("no price for symbol")
 
 func (s *Store) Symbols(ctx context.Context) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT symbol FROM stocks ORDER BY symbol`)
@@ -32,4 +36,20 @@ func (s *Store) SavePrice(ctx context.Context, symbol string, price decimal.Deci
 		return fmt.Errorf("save price for %s: %w", symbol, err)
 	}
 	return nil
+}
+
+// LatestPrice returns ErrNoPrice for a symbol we have never priced, which
+// includes symbols that aren't in the stocks table at all.
+func (s *Store) LatestPrice(ctx context.Context, symbol string) (decimal.Decimal, error) {
+	var p decimal.Decimal
+	err := s.db.QueryRowContext(ctx,
+		`SELECT price FROM stock_prices WHERE symbol = $1 ORDER BY fetched_at DESC LIMIT 1`,
+		symbol).Scan(&p)
+	if errors.Is(err, sql.ErrNoRows) {
+		return p, ErrNoPrice
+	}
+	if err != nil {
+		return p, fmt.Errorf("latest price for %s: %w", symbol, err)
+	}
+	return p, nil
 }
