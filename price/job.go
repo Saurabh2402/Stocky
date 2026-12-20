@@ -9,7 +9,7 @@ import (
 	"github.com/Saurabh2402/Stocky/store"
 )
 
-// Run fetches prices right away and then on every tick until ctx is cancelled.
+// Run refreshes prices now and then every `every`, until ctx is done.
 func Run(ctx context.Context, feed Feed, st *store.Store, every time.Duration) {
 	refresh(ctx, feed, st)
 
@@ -37,7 +37,6 @@ func refresh(ctx context.Context, feed Feed, st *store.Store) {
 	for _, sym := range symbols {
 		p, err := feed.Price(ctx, sym)
 		if err != nil {
-			// keep the previous price, the next tick tries again
 			log.WithField("symbol", sym).Warnf("fetch price: %v", err)
 			continue
 		}

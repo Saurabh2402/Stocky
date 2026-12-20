@@ -9,8 +9,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// Feed is where prices come from. The mock below stands in for a real
-// market data API.
+// Feed is where prices come from. MockFeed stands in for a real API.
 type Feed interface {
 	Price(ctx context.Context, symbol string) (decimal.Decimal, error)
 }
@@ -26,8 +25,7 @@ var basePrices = map[string]string{
 	"WIPRO":     "480.00",
 }
 
-// MockFeed does a small random walk around a starting price, so repeated
-// calls look like a moving market.
+// MockFeed wanders randomly from a starting price.
 type MockFeed struct {
 	mu   sync.Mutex
 	last map[string]decimal.Decimal
@@ -50,7 +48,7 @@ func (m *MockFeed) Price(_ context.Context, symbol string) (decimal.Decimal, err
 		return decimal.Zero, fmt.Errorf("no mock price for %s", symbol)
 	}
 
-	// move by up to +/-2%
+	// up to 2% either way
 	step := decimal.NewFromFloat(1 + (rand.Float64()*0.04 - 0.02))
 	next := cur.Mul(step).Round(4)
 	if !next.IsPositive() {

@@ -28,7 +28,7 @@ func (s *Store) Close() error {
 	return s.db.Close()
 }
 
-// ApplySchema runs the schema file. It is safe to run on every start.
+// ApplySchema is safe to run on every start.
 func (s *Store) ApplySchema(ctx context.Context, schema string) error {
 	if _, err := s.db.ExecContext(ctx, schema); err != nil {
 		return fmt.Errorf("apply schema: %w", err)

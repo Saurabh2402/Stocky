@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -11,7 +12,7 @@ import (
 	"github.com/Saurabh2402/Stocky/store"
 )
 
-// today is [midnight, next midnight) in the configured timezone
+// start of today and start of tomorrow, in the configured timezone
 func (h *Handler) today() (time.Time, time.Time) {
 	now := time.Now().In(h.loc)
 	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, h.loc)
@@ -28,7 +29,7 @@ func (h *Handler) TodayStocks(c *gin.Context) {
 		return
 	}
 
-	list := make([]gin.H, 0, len(rewards))
+	list := []gin.H{}
 	for _, r := range rewards {
 		list = append(list, gin.H{
 			"id":          r.ID,
@@ -49,7 +50,7 @@ func (h *Handler) Stats(c *gin.Context) {
 	ctx := c.Request.Context()
 	from, to := h.today()
 
-	shares, err := h.store.SharesBetween(ctx, userID, from, to)
+	rewards, err := h.store.RewardsBetween(ctx, userID, from, to)
 	if err != nil {
 		serverError(c, err)
 		return
@@ -59,12 +60,23 @@ func (h *Handler) Stats(c *gin.Context) {
 		serverError(c, err)
 		return
 	}
-	_, total := valueHoldings(holdings)
 
-	today := make([]gin.H, 0, len(shares))
-	for _, s := range shares {
-		today = append(today, gin.H{"symbol": s.Symbol, "quantity": s.Quantity.StringFixed(6)})
+	perSymbol := map[string]decimal.Decimal{}
+	for _, r := range rewards {
+		perSymbol[r.Symbol] = perSymbol[r.Symbol].Add(r.Quantity)
 	}
+	symbols := make([]string, 0, len(perSymbol))
+	for sym := range perSymbol {
+		symbols = append(symbols, sym)
+	}
+	slices.Sort(symbols)
+
+	today := []gin.H{}
+	for _, sym := range symbols {
+		today = append(today, gin.H{"symbol": sym, "quantity": perSymbol[sym].StringFixed(6)})
+	}
+
+	_, total := valueHoldings(holdings)
 	c.JSON(http.StatusOK, gin.H{
 		"user_id":             userID,
 		"today_shares":        today,
@@ -82,7 +94,7 @@ func (h *Handler) Portfolio(c *gin.Context) {
 	}
 	values, total := valueHoldings(holdings)
 
-	list := make([]gin.H, 0, len(holdings))
+	list := []gin.H{}
 	for i, hd := range holdings {
 		list = append(list, gin.H{
 			"symbol":      hd.Symbol,
@@ -99,8 +111,8 @@ func (h *Handler) Portfolio(c *gin.Context) {
 	})
 }
 
-// valueHoldings rounds each holding to 4 places and adds up the rounded
-// values, so the lines of a response always add up to its total.
+// each holding is rounded to 4 places before adding, so the lines of a
+// response always sum to its total
 func valueHoldings(holdings []store.Holding) ([]decimal.Decimal, decimal.Decimal) {
 	values := make([]decimal.Decimal, len(holdings))
 	total := decimal.Zero

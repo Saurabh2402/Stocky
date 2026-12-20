@@ -50,6 +50,7 @@ func main() {
 	router := gin.Default()
 	router.POST("/reward", h.CreateReward)
 	router.GET("/today-stocks/:userId", h.TodayStocks)
+	router.GET("/historical-inr/:userId", h.HistoricalINR)
 	router.GET("/stats/:userId", h.Stats)
 	router.GET("/portfolio/:userId", h.Portfolio)
 
