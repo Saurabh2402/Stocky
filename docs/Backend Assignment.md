@@ -19,17 +19,17 @@ Implement REST endpoints for the following:
 - **`GET /historical-inr/{userId}`** – Return the INR value of the user’s stock rewards for all past
 days (up to yesterday).
 - **`GET /stats/{userId}`** – Return:
-- Total shares rewarded today (grouped by stock symbol).
-- Current INR value of the user’s portfolio.
+    - Total shares rewarded today (grouped by stock symbol).
+    - Current INR value of the user’s portfolio.
 *(Bonus: Add `/portfolio/{userId}` to show holdings per stock symbol with current INR value.)*
 ---
 ### 2. Database Schema
 Propose tables that support:
 - Recording reward events (who, what stock, how many, when).
 - A double-entry ledger system that tracks:
-- Stock units (by symbol).
-- INR cash outflow.
-- Company-incurred fees (brokerage, STT, GST, etc.).
+    - Stock units (by symbol).
+    - INR cash outflow.
+    - Company-incurred fees (brokerage, STT, GST, etc.).
 ---
 
 ### 3. Data Types
