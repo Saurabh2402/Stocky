@@ -3,11 +3,16 @@ package main
 import (
 	"context"
 	_ "embed"
+	"errors"
+	"net/http"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
 
+	"github.com/Saurabh2402/Stocky/price"
 	"github.com/Saurabh2402/Stocky/store"
 )
 
@@ -22,21 +27,38 @@ func main() {
 
 	log.WithField("addr", cfg.Addr).Info("Starting Stocky")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	st, err := store.New(ctx, cfg.DatabaseURL)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	startCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	st, err := store.New(startCtx, cfg.DatabaseURL)
 	if err != nil {
 		log.Fatalf("store: %v", err)
 	}
 	defer st.Close()
 
-	if err := st.ApplySchema(ctx, schemaSQL); err != nil {
+	if err := st.ApplySchema(startCtx, schemaSQL); err != nil {
 		log.Fatalf("store: %v", err)
 	}
 	cancel()
 
+	go price.Run(ctx, price.NewMockFeed(), st, cfg.PriceEvery)
+
 	router := gin.Default()
 
-	if err := router.Run(cfg.Addr); err != nil {
-		log.Fatalf("server: %v", err)
+	srv := &http.Server{Addr: cfg.Addr, Handler: router}
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("server: %v", err)
+		}
+	}()
+
+	<-ctx.Done()
+	log.Info("shutting down")
+
+	shutCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
+	defer done()
+	if err := srv.Shutdown(shutCtx); err != nil {
+		log.Errorf("shutdown: %v", err)
 	}
 }
