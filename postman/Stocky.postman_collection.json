@@ -1,7 +1,6 @@
 {
   "info": {
     "name": "Stocky",
-    "description": "Requests for the Stocky reward API. Start the server first (go run .). Run 'Create reward' before the read requests so there is data to look at.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -18,7 +17,6 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "// fresh key on every send, so this always creates a new reward",
               "pm.collectionVariables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
             ]
           }
@@ -31,8 +29,7 @@
         "body": {
           "mode": "raw",
           "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"symbol\": \"RELIANCE\",\n  \"quantity\": \"2.5\",\n  \"rewarded_at\": \"{{$isoTimestamp}}\",\n  \"idempotency_key\": \"{{idempotencyKey}}\"\n}"
-        },
-        "description": "Rewards the user with shares. Returns 201 for a new reward."
+        }
       }
     },
     {
@@ -44,8 +41,7 @@
         "body": {
           "mode": "raw",
           "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"symbol\": \"RELIANCE\",\n  \"quantity\": \"2.5\",\n  \"rewarded_at\": \"{{$isoTimestamp}}\",\n  \"idempotency_key\": \"{{idempotencyKey}}\"\n}"
-        },
-        "description": "Send right after 'Create reward'. Same idempotency key, so it returns 200 with the original reward and writes nothing new."
+        }
       }
     },
     {
@@ -57,40 +53,35 @@
         "body": {
           "mode": "raw",
           "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"symbol\": \"NOSUCH\",\n  \"quantity\": \"1\",\n  \"rewarded_at\": \"{{$isoTimestamp}}\",\n  \"idempotency_key\": \"{{$guid}}\"\n}"
-        },
-        "description": "Returns 400."
+        }
       }
     },
     {
       "name": "Today's stocks",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/today-stocks/{{userId}}",
-        "description": "All rewards the user received today."
+        "url": "{{baseUrl}}/today-stocks/{{userId}}"
       }
     },
     {
       "name": "Historical INR value",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/historical-inr/{{userId}}",
-        "description": "INR value of rewards for each past day, up to yesterday."
+        "url": "{{baseUrl}}/historical-inr/{{userId}}"
       }
     },
     {
       "name": "Stats",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/stats/{{userId}}",
-        "description": "Shares rewarded today per symbol, and the current INR value of the portfolio."
+        "url": "{{baseUrl}}/stats/{{userId}}"
       }
     },
     {
       "name": "Portfolio",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/portfolio/{{userId}}",
-        "description": "Holdings per symbol with the latest price and INR value."
+        "url": "{{baseUrl}}/portfolio/{{userId}}"
       }
     }
   ]
