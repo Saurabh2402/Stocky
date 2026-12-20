@@ -6,9 +6,16 @@ import (
 )
 
 func main() {
-	log.Info("Starting Stocky")
+	cfg, err := loadConfig()
+	if err != nil {
+		log.Fatalf("config: %v", err)
+	}
+
+	log.WithField("addr", cfg.Addr).Info("Starting Stocky")
 
 	router := gin.Default()
 
-	router.Run("localhost:8080")
+	if err := router.Run(cfg.Addr); err != nil {
+		log.Fatalf("server: %v", err)
+	}
 }
