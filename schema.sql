@@ -33,9 +33,6 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS ledger_reward_idx ON ledger_entries (reward_id);
-CREATE INDEX IF NOT EXISTS ledger_account_idx ON ledger_entries (account);
-
 INSERT INTO stocks (symbol, name) VALUES
     ('RELIANCE',  'Reliance Industries'),
     ('TCS',       'Tata Consultancy Services'),

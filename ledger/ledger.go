@@ -22,11 +22,11 @@ type Entry struct {
 	Amount    decimal.Decimal
 }
 
-func UserAccount(userID, symbol string) string {
+func userAccount(userID, symbol string) string {
 	return "USER:" + userID + ":" + symbol
 }
 
-func PoolAccount(symbol string) string {
+func poolAccount(symbol string) string {
 	return "COMPANY:STOCK_POOL:" + symbol
 }
 
@@ -36,8 +36,8 @@ func RewardEntries(userID, symbol string, qty, price, feeRate decimal.Decimal) [
 	fee := cost.Mul(feeRate).Round(4)
 
 	entries := []Entry{
-		{UserAccount(userID, symbol), symbol, Debit, qty},
-		{PoolAccount(symbol), symbol, Credit, qty},
+		{userAccount(userID, symbol), symbol, Debit, qty},
+		{poolAccount(symbol), symbol, Credit, qty},
 		{AccountPurchase, AssetINR, Debit, cost},
 	}
 	if fee.IsPositive() {
@@ -46,22 +46,4 @@ func RewardEntries(userID, symbol string, qty, price, feeRate decimal.Decimal) [
 	entries = append(entries, Entry{AccountCash, AssetINR, Credit, cost.Add(fee)})
 
 	return entries
-}
-
-// Balanced reports whether debits equal credits for every asset.
-func Balanced(entries []Entry) bool {
-	net := map[string]decimal.Decimal{}
-	for _, e := range entries {
-		if e.Direction == Debit {
-			net[e.Asset] = net[e.Asset].Add(e.Amount)
-		} else {
-			net[e.Asset] = net[e.Asset].Sub(e.Amount)
-		}
-	}
-	for _, v := range net {
-		if !v.IsZero() {
-			return false
-		}
-	}
-	return true
 }

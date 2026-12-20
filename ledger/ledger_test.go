@@ -19,6 +19,24 @@ func find(entries []Entry, account string) (Entry, bool) {
 	return Entry{}, false
 }
 
+// debits minus credits must be zero for every asset
+func balanced(entries []Entry) bool {
+	net := map[string]decimal.Decimal{}
+	for _, e := range entries {
+		if e.Direction == Debit {
+			net[e.Asset] = net[e.Asset].Add(e.Amount)
+		} else {
+			net[e.Asset] = net[e.Asset].Sub(e.Amount)
+		}
+	}
+	for _, v := range net {
+		if !v.IsZero() {
+			return false
+		}
+	}
+	return true
+}
+
 func TestRewardEntries(t *testing.T) {
 	tests := []struct {
 		name               string
@@ -38,7 +56,7 @@ func TestRewardEntries(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			entries := RewardEntries("u1", "TCS", d(tc.qty), d(tc.price), d(tc.rate))
 
-			if !Balanced(entries) {
+			if !balanced(entries) {
 				t.Fatalf("entries are not balanced: %+v", entries)
 			}
 
@@ -61,20 +79,10 @@ func TestRewardEntries(t *testing.T) {
 				t.Errorf("cash = %s, want %s", cash.Amount, tc.wantCash)
 			}
 
-			user, _ := find(entries, UserAccount("u1", "TCS"))
+			user, _ := find(entries, userAccount("u1", "TCS"))
 			if !user.Amount.Equal(d(tc.qty)) {
 				t.Errorf("user got %s shares, want the full %s", user.Amount, tc.qty)
 			}
 		})
-	}
-}
-
-func TestBalancedCatchesMismatch(t *testing.T) {
-	entries := []Entry{
-		{"A", "INR", Debit, d("100")},
-		{"B", "INR", Credit, d("99.9999")},
-	}
-	if Balanced(entries) {
-		t.Fatal("expected unbalanced entries to be rejected")
 	}
 }

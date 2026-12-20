@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -81,38 +82,41 @@ func (s *Store) Holdings(ctx context.Context, userID string) ([]Holding, error) 
 // recorded price (or the oldest we have, for days before our history).
 func (s *Store) PastDays(ctx context.Context, userID string, loc *time.Location, before time.Time) ([]DayHolding, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		WITH d AS (
-			SELECT (rewarded_at AT TIME ZONE $2)::date AS day, symbol, SUM(quantity) AS qty
-			FROM rewards
-			WHERE user_id = $1 AND rewarded_at < $3
-			GROUP BY 1, 2
-		)
-		SELECT d.day, d.symbol, d.qty,
-		       COALESCE(b.price, f.price), COALESCE(b.fetched_at, f.fetched_at)
-		FROM d
-		LEFT JOIN LATERAL (
-			SELECT price, fetched_at FROM stock_prices
-			WHERE symbol = d.symbol AND fetched_at < ((d.day + 1)::timestamp AT TIME ZONE $2)
-			ORDER BY fetched_at DESC LIMIT 1
-		) b ON true
-		LEFT JOIN LATERAL (
-			SELECT price, fetched_at FROM stock_prices
-			WHERE symbol = d.symbol ORDER BY fetched_at LIMIT 1
-		) f ON true
-		WHERE COALESCE(b.price, f.price) IS NOT NULL
-		ORDER BY d.day, d.symbol`, userID, loc.String(), before)
+		SELECT (rewarded_at AT TIME ZONE $2)::date, symbol, SUM(quantity)
+		FROM rewards
+		WHERE user_id = $1 AND rewarded_at < $3
+		GROUP BY 1, 2
+		ORDER BY 1, 2`, userID, loc.String(), before)
 	if err != nil {
 		return nil, fmt.Errorf("past days: %w", err)
 	}
 	defer rows.Close()
 
-	var out []DayHolding
+	var groups []DayHolding
 	for rows.Next() {
 		var h DayHolding
-		if err := rows.Scan(&h.Day, &h.Symbol, &h.Quantity, &h.Price, &h.PricedAt); err != nil {
+		if err := rows.Scan(&h.Day, &h.Symbol, &h.Quantity); err != nil {
+			return nil, err
+		}
+		groups = append(groups, h)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	var out []DayHolding
+	for _, h := range groups {
+		// the day comes back as a plain date, so build the next midnight in loc
+		dayEnd := time.Date(h.Day.Year(), h.Day.Month(), h.Day.Day()+1, 0, 0, 0, 0, loc)
+
+		h.Price, h.PricedAt, err = s.PriceAt(ctx, h.Symbol, dayEnd)
+		if errors.Is(err, ErrNoPrice) {
+			continue
+		}
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, h)
 	}
-	return out, rows.Err()
+	return out, nil
 }

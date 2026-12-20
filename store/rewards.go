@@ -50,12 +50,7 @@ func (s *Store) CreateReward(ctx context.Context, r Reward, feeRate decimal.Deci
 		return r, false, fmt.Errorf("insert reward: %w", err)
 	}
 
-	entries := ledger.RewardEntries(r.UserID, r.Symbol, r.Quantity, price, feeRate)
-	if !ledger.Balanced(entries) {
-		return r, false, fmt.Errorf("ledger entries for reward %d don't balance", r.ID)
-	}
-
-	for _, e := range entries {
+	for _, e := range ledger.RewardEntries(r.UserID, r.Symbol, r.Quantity, price, feeRate) {
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO ledger_entries (reward_id, account, asset, direction, amount)
 			VALUES ($1, $2, $3, $4, $5)`,

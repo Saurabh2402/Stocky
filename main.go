@@ -42,7 +42,7 @@ func main() {
 	}
 	cancel()
 
-	go price.Run(ctx, price.NewMockFeed(), st, cfg.PriceEvery)
+	go price.Run(ctx, price.NewMockFeed(), st, time.Hour)
 
 	h := handler.New(st, cfg.FeeRate, cfg.Location)
 

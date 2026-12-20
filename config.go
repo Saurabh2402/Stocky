@@ -14,7 +14,6 @@ type Config struct {
 	DatabaseURL string
 	FeeRate     decimal.Decimal
 	Location    *time.Location
-	PriceEvery  time.Duration
 }
 
 func loadConfig() (Config, error) {
@@ -40,12 +39,6 @@ func loadConfig() (Config, error) {
 		return cfg, fmt.Errorf("bad TIMEZONE: %w", err)
 	}
 	cfg.Location = loc
-
-	every, err := time.ParseDuration(getenv("PRICE_INTERVAL", "1h"))
-	if err != nil || every <= 0 {
-		return cfg, fmt.Errorf("bad PRICE_INTERVAL: %q", os.Getenv("PRICE_INTERVAL"))
-	}
-	cfg.PriceEvery = every
 
 	return cfg, nil
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
-	"sync"
 
 	"github.com/shopspring/decimal"
 )
@@ -27,7 +26,6 @@ var basePrices = map[string]string{
 
 // MockFeed wanders randomly from a starting price.
 type MockFeed struct {
-	mu   sync.Mutex
 	last map[string]decimal.Decimal
 }
 
@@ -40,9 +38,6 @@ func NewMockFeed() *MockFeed {
 }
 
 func (m *MockFeed) Price(_ context.Context, symbol string) (decimal.Decimal, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
 	cur, ok := m.last[symbol]
 	if !ok {
 		return decimal.Zero, fmt.Errorf("no mock price for %s", symbol)
@@ -51,9 +46,6 @@ func (m *MockFeed) Price(_ context.Context, symbol string) (decimal.Decimal, err
 	// up to 2% either way
 	step := decimal.NewFromFloat(1 + (rand.Float64()*0.04 - 0.02))
 	next := cur.Mul(step).Round(4)
-	if !next.IsPositive() {
-		next = cur
-	}
 	m.last[symbol] = next
 	return next, nil
 }

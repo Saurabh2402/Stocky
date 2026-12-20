@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/shopspring/decimal"
 )
@@ -36,6 +37,27 @@ func (s *Store) SavePrice(ctx context.Context, symbol string, price decimal.Deci
 		return fmt.Errorf("save price for %s: %w", symbol, err)
 	}
 	return nil
+}
+
+// PriceAt is the last price recorded before t, or the oldest one we have if
+// nothing is that old.
+func (s *Store) PriceAt(ctx context.Context, symbol string, t time.Time) (decimal.Decimal, time.Time, error) {
+	var p decimal.Decimal
+	var at time.Time
+
+	err := s.db.QueryRowContext(ctx, `
+		SELECT price, fetched_at FROM stock_prices
+		WHERE symbol = $1 AND fetched_at < $2
+		ORDER BY fetched_at DESC LIMIT 1`, symbol, t).Scan(&p, &at)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = s.db.QueryRowContext(ctx, `
+			SELECT price, fetched_at FROM stock_prices
+			WHERE symbol = $1 ORDER BY fetched_at LIMIT 1`, symbol).Scan(&p, &at)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return p, at, ErrNoPrice
+	}
+	return p, at, err
 }
 
 // LatestPrice returns ErrNoPrice for a symbol we have never priced, which
