@@ -21,8 +21,8 @@ type Reward struct {
 	IdempotencyKey string
 }
 
-// CreateReward returns false if the key was used before, along with the
-// reward saved the first time.
+// CreateReward returns false if the key was used before,
+// along with the reward saved the first time.
 func (s *Store) CreateReward(ctx context.Context, r Reward, feeRate decimal.Decimal) (Reward, bool, error) {
 	price, err := s.LatestPrice(ctx, r.Symbol)
 	if err != nil {
@@ -54,6 +54,7 @@ func (s *Store) CreateReward(ctx context.Context, r Reward, feeRate decimal.Deci
 	if !ledger.Balanced(entries) {
 		return r, false, fmt.Errorf("ledger entries for reward %d don't balance", r.ID)
 	}
+
 	for _, e := range entries {
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO ledger_entries (reward_id, account, asset, direction, amount)

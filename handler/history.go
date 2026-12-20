@@ -36,7 +36,7 @@ func (h *Handler) HistoricalINR(c *gin.Context) {
 	totals := map[string]decimal.Decimal{}
 
 	for _, r := range rows {
-		date := r.Day.Format("2006-01-02")
+		date := r.Day.Format(time.DateOnly)
 		if len(days) == 0 || days[len(days)-1].Date != date {
 			days = append(days, historyDay{Date: date})
 		}
@@ -57,5 +57,8 @@ func (h *Handler) HistoricalINR(c *gin.Context) {
 		days[i].INRValue = totals[days[i].Date].StringFixed(4)
 	}
 
-	c.JSON(http.StatusOK, gin.H{"user_id": userID, "days": days})
+	c.JSON(http.StatusOK, gin.H{
+		"user_id": userID,
+		"days":    days,
+	})
 }

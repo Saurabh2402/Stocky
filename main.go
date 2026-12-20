@@ -9,7 +9,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Saurabh2402/Stocky/handler"
@@ -47,14 +46,7 @@ func main() {
 
 	h := handler.New(st, cfg.FeeRate, cfg.Location)
 
-	router := gin.Default()
-	router.POST("/reward", h.CreateReward)
-	router.GET("/today-stocks/:userId", h.TodayStocks)
-	router.GET("/historical-inr/:userId", h.HistoricalINR)
-	router.GET("/stats/:userId", h.Stats)
-	router.GET("/portfolio/:userId", h.Portfolio)
-
-	srv := &http.Server{Addr: cfg.Addr, Handler: router}
+	srv := &http.Server{Addr: cfg.Addr, Handler: h.Router()}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("server: %v", err)

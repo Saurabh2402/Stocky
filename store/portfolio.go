@@ -77,9 +77,8 @@ func (s *Store) Holdings(ctx context.Context, userID string) ([]Holding, error) 
 	return out, rows.Err()
 }
 
-// PastDays groups rewards made before `before` by day and symbol. Each group
-// is priced at the last price recorded by the end of that day. For days older
-// than our price history, it falls back to the oldest price we have.
+// PastDays totals rewards per day and symbol, priced at each day's last
+// recorded price (or the oldest we have, for days before our history).
 func (s *Store) PastDays(ctx context.Context, userID string, loc *time.Location, before time.Time) ([]DayHolding, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		WITH d AS (

@@ -30,9 +30,7 @@ func PoolAccount(symbol string) string {
 	return "COMPANY:STOCK_POOL:" + symbol
 }
 
-// RewardEntries builds the ledger rows for giving a user qty shares when the
-// market price is price. The user gets the full quantity; the purchase cost
-// and the fee are paid out of company cash.
+// RewardEntries builds the ledger rows for rewarding qty shares at price.
 func RewardEntries(userID, symbol string, qty, price, feeRate decimal.Decimal) []Entry {
 	cost := price.Mul(qty).Round(4)
 	fee := cost.Mul(feeRate).Round(4)

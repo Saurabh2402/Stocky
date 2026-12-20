@@ -21,7 +21,6 @@ type rewardRequest struct {
 	IdempotencyKey string          `json:"idempotency_key"`
 }
 
-// problem returns what is wrong with the request, or "" if it is fine.
 func (r rewardRequest) problem() string {
 	if r.UserID == "" || r.Symbol == "" || r.IdempotencyKey == "" || r.RewardedAt.IsZero() {
 		return "user_id, symbol, rewarded_at and idempotency_key are required"
